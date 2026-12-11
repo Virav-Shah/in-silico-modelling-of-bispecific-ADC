@@ -52,8 +52,8 @@ The ODE model is the source of training labels. The learning experiments use **s
 You can browse the linked figures and tables on GitHub without installing anything. If you have Python, you can also print the saved headline results using only its standard library:
 
 ```bash
-git clone https://github.com/Virav-Shah/bispecific-adc-design-lab.git
-cd bispecific-adc-design-lab
+git clone https://github.com/Virav-Shah/in-silico-modelling-of-bispecific-ADC.git
+cd in-silico-modelling-of-bispecific-ADC
 python3 project.py overview
 ```
 
@@ -100,7 +100,7 @@ The PINN has lower endpoint errors here, but its binding and payload trajectorie
 ## Repository map
 
 ```text
-bispecific-adc-design-lab/
+in-silico-modelling-of-bispecific-ADC/
 ├── project.py           Simple commands for browsing, checking and running experiments
 ├── README.md            Project story, results and starting points
 ├── docs/                Beginner guide, model explanation, experiment guide, reproduction
