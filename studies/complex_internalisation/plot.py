@@ -4,7 +4,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-D=Path(__file__).resolve().parents[2]/'output/complex_internalisation'
+D=Path(__file__).resolve().parents[2]/'results/complex_internalisation'
 r=json.loads((D/'results.json').read_text()); rows=r[1:]
 plt.rcParams.update({'font.size':12,'axes.spines.top':False,'axes.spines.right':False,'svg.fonttype':'none'})
 colors=['#246b94','#d67525']; x=np.arange(3);w=.34

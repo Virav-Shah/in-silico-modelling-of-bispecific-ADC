@@ -1,44 +1,70 @@
 # Reproduction guide
 
-Run shell commands from the submission root unless a command explicitly changes directory. Install `requirements.txt` first. Set `MPLBACKEND=Agg`, `OPENBLAS_NUM_THREADS=1`, and `OMP_NUM_THREADS=1` for noninteractive execution with controlled BLAS threading. Scripts usually use four ODE workers; change their explicit worker settings for smaller machines.
+Commands below run from the project root unless stated otherwise. For a no-install introduction, use `python3 project.py overview`. Full searches and training overwrite named output files: use a second checkout to preserve reference results.
 
-## 1. Reconstruction and calibration
+## Environment
 
-```bash
-python -m unittest discover -s replication -v
-python replication/run.py --grid 5 --nfe 240 --seed 8407
-python replication/prototype.py --nfe 576 --seeds 8407 2026
-python replication/validate_prototype.py
-python replication/calibration_sensitivity.py
-```
-
-`run.py` is the initial reconstruction; `prototype.py` adds calibration. The presentation's fuller calibrated baseline is in `repo/Bispecific_ADC_Modelling.ipynb`. Its report-producing final cell has been moved into `report folder/notebook_cells/`; numerical and plotting cells remain executable. Its exported plots use `repo/report/figures/` for compatibility. This folder contains figures, not a report builder.
-
-## 2. Notebook modelling, V3 and V5
+The historical working environment is Python 3.14 with versions pinned in `requirements.txt`. Create a virtual environment and install those dependencies:
 
 ```bash
-cd repo
-jupyter lab Bispecific_ADC_Modelling_v5.ipynb
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python project.py check
 ```
 
-Use Restart Kernel and Run All. Set the notebook working directory to `repo/` so its relative result paths resolve. V3 documents intermediate extensions and the small healthy-subgroup problem. V5 generates the final three-condition Pareto search, numerical checks and requirement-filtered candidate set. The boundary-review notebook examines the limitations of rate bounds and search budgets; its prose-report cell is separated. V2 and V4 were superseded and are omitted.
+On Windows use `.venv\Scripts\activate`. A fresh dependency installation has not been validated on every platform. The `environment/` and experiment configuration files record the original runtime.
 
-Notebook code defines its own models; the reusable implementation in `mechanism_comparison/model.py` supplies the later studies and ML data. The early Emax readout and the later integrated kill-rate readout are different endpoints and should not be compared as if they were identical experiments.
+`project.py` runs commands with the active interpreter and defaults to noninteractive plots and one BLAS thread. Individual scientific scripts generally use multiple ODE workers. When running scripts directly, set `MPLBACKEND=Agg`, `OPENBLAS_NUM_THREADS=1` and `OMP_NUM_THREADS=1` yourself as needed.
 
-## 3. Mechanism comparisons and final presentation plots
+## Inspect before rerunning
 
 ```bash
-(cd repo && python -m mechanism_comparison.study)
-(cd repo && python -m mechanism_comparison.plot_results)
-python studies/presentation_revision/make_plots.py
-python studies/presentation_revision/prepare_numbers.py
-python studies/presentation_revision/clear_internalisation.py
-python studies/presentation_revision/internalisation_all_groups.py
+python project.py overview
+python project.py list
+python project.py run pinn-verify
+python project.py run pinn-predict --log-rates 4 -2 4 -2
 ```
 
-The study searches one mechanism at a time, then the plotting module creates figures, comparison tables and policy results. Existing completed search JSON files can be reused. The final presentation plot scripts read `output/presentation_revision/data/` and `repo/results_mechanism_comparison/`; a numerical sweep is generated only if absent. `prepare_numbers.py` records provenance including the included final presentation's hash.
+The predictor loads saved weights, scaling and training arrays. It returns predictions, not ODE-certified designs. Its biological inputs are fixed. `check` runs project-layout tests, eight reconstruction tests and final checkpoint/partition verification; it does not train or search.
 
-Additional studies:
+## Notebook route
+
+```bash
+jupyter lab notebooks/
+```
+
+The five numbered notebooks are ordered as reconstruction, intermediate extensions, robust optimisation, search boundaries, and saved PINN results. Their first code cell finds the checkout root, so their paths work with kernels started in either the root or `notebooks/`.
+
+For notebooks 01–03, Restart Kernel and Run All performs substantial calculations. Notebook 04 defaults to using saved completed search runs; set `REUSE_SAVED_RUNS=False` only if you intend to rerun the study. Notebook 05 only displays existing results. Report-generating cells are isolated in `reports/notebook_cells/`.
+
+## Reconstruction and calibration
+
+```bash
+python -m unittest discover -s reconstruction -v
+python reconstruction/run.py --grid 5 --nfe 240 --seed 8407
+python reconstruction/prototype.py --nfe 576 --seeds 8407 2026
+python reconstruction/validate_prototype.py
+python reconstruction/calibration_sensitivity.py
+```
+
+`run.py` is the initial reconstruction, while `prototype.py` calibrates effective physiology. The fuller calibrated workflow also exists in notebook 01. These are related historical implementations, not interchangeable interfaces. Outputs go to `results/reconstruction/` and `results/calibrated_prototype/`.
+
+## Mechanism comparisons and figures
+
+```bash
+python project.py run mechanisms
+python project.py run mechanism-plots
+python project.py run mechanism-figures
+python studies/mechanism_figures/prepare_numbers.py
+python studies/mechanism_figures/clear_internalisation.py
+python studies/mechanism_figures/internalisation_all_groups.py
+python project.py run overview-plots
+```
+
+`mechanisms` searches under different biological mechanisms and policies. `mechanism-plots` produces comparison figures, tables and policy summaries. `mechanism-figures` reuses the saved sweep if available and simulates it otherwise. `prepare_numbers.py` exports numerical tables and refreshes provenance.
+
+Additional focused experiments:
 
 ```bash
 python studies/complex_internalisation/run.py
@@ -47,60 +73,58 @@ python studies/adc_timecourses/run.py
 python studies/adc_timecourses/plot.py
 python studies/adc_timecourses/run_low.py
 python studies/adc_timecourses/plot_low.py
-python studies/prepare_plots.py
 ```
 
-These are supporting comparisons, not new experimental validation. The ADC time-course model has its own explicit monospecific comparator. Final-presentation slide numbers refer to the supplied PDF, not historical filenames such as `slide23_*`.
+Outputs are in the matching `results/` folders. The time-course study includes its own monospecific comparator; it is distinct from the main reusable model.
 
-## 4. Regression-assisted binding optimisation
+## Regression-assisted optimisation
 
 ```bash
-python repo/ml_training/run_trial.py
-python repo/ml_training/fair_comparison.py
-python repo/ml_training/plot_results.py
+python project.py run ml-search
+python project.py run ml-fair-comparison
+python project.py run ml-plots
 ```
 
-The first command creates Latin-hypercube ODE samples, selects GP or ExtraTrees using validation data, performs assisted and direct searches, and evaluates untouched test designs. The second charges model-selection simulations to the ML budget and gives both methods 224 simulations per seed. The third only regenerates scientific figures. Validation wall time is now stored in structured results rather than parsed from a discarded log; saved historical results already contain this field. The final comparison has three seeds, but a shared held-out test set, not three independent test sets.
+Run in that order. The fair comparison counts model-selection simulations, balancing the total budget at 224 combinations per method/seed. Validation wall time is stored in structured JSON, so no discarded console log is required. Results and per-seed data live in `results/ml_search/`.
 
-## 5. PINN progression
+## PINN experiments
 
-Initial multi-condition experiment:
+Initial multi-condition trial:
 
 ```bash
-python repo/pinn_training/data.py
-python repo/pinn_training/train.py --seconds 360
-python repo/pinn_training/check_artifacts.py
+python project.py run pinn-data
+python project.py run pinn-initial --seconds 360
+python src/pinn_training/check_artifacts.py
 ```
 
-Balanced multi-condition follow-up (uses the first experiment's partitions):
+Balanced follow-up, using the initial trial's partitions:
 
 ```bash
-python repo/pinn_training/balanced_trial.py
-python repo/pinn_training/balanced_audit.py
-python repo/pinn_training/balanced_paired_audit.py
-python repo/pinn_training/balanced_candidate_audit.py
+python project.py run pinn-balanced
+python src/pinn_training/balanced_audit.py
+python src/pinn_training/balanced_paired_audit.py
+python src/pinn_training/balanced_candidate_audit.py
 ```
 
-Final one-condition prediction comparison used on PDF pages 28–29:
+Single-condition PINN/GP benchmark:
 
 ```bash
-python repo/pinn_training/single_condition_trial.py
-python repo/pinn_training/plot_single_condition.py
-python repo/pinn_training/single_condition_verify.py
+python project.py run pinn-single
+python project.py run pinn-plots
+python project.py run pinn-verify
 ```
 
-To inspect the submitted models without training, run only `single_condition_verify.py`, `single_condition_predict.py` or the saved-result viewer notebook. The final training uses 512 training, 64 validation and 128 held-out test binding-rate combinations; the PINN has 97 states at 129 times. The GP uses endpoint labels. Saved `.pt` and `.joblib` files are model checkpoints; `.npz` files hold numerical arrays and scaling. Retain these files to verify the submitted result without repeating training.
+The initial and balanced runs have short, wall-time-based training budgets. The single-condition benchmark has its own configured budget and larger dataset. Hardware and library versions affect the number of updates and resulting weights. To reproduce the recorded predictions, load the included checkpoints rather than expecting new training to recover identical weights.
 
-## Units and interfaces
+## Reproducibility boundaries
 
-- Design-vector order: `(log10 kon1, log10 koff1, log10 kon2, log10 koff2)`.
-- Association input rates: M^-1 s^-1; dissociation input rates: s^-1; KD = koff/kon in M.
-- Later model integrates in hours; it converts kinetic input rates internally. Earlier reconstruction uses seconds internally.
-- Reported killing and MAE are percentages and percentage points; some low-level solvers return fractions. Consult each model's conversion before using its outputs.
-- Healthy populations are neither target, T1 only, T2 only, both targets, weighted 0.79/0.10/0.10/0.01.
-- Final robust optimisation: maximise minimum tumour kill, minimise maximum overall healthy kill and worst subgroup kill across three input variants; limits 0.95% overall and 10% per subgroup.
-- Final prediction helper is restricted to its saved reference biology and trained rate domain. It does not certify ODE feasibility.
+- Numerical arrays, fitted weights and original configurations are preserved during the project redesign.
+- Paths have changed; `docs/history/path_migration.json` maps the earlier layout to the current one.
+- Historical manifests retain original source paths and dates as provenance, not as current run commands.
+- Checkpoint checks compare the unchanged core ODE source hash with the training configuration.
+- A numerically consistent reconstruction is not experimental validation or exact reproduction of the original authors' code.
+- Generated figures and validation JSON may contain refreshed runtime metadata if you rerun plotting/audits.
 
-## Optional report builders
+## Optional report generation
 
-These are excluded from the core reproduction sequence. See `report folder/README.md`. No report generator is required to train, verify checkpoints or produce the principal final-presentation plots.
+Standalone report builders are in `reports/`; read its README first. They are not required for modelling, prediction or the primary plots. Some produce additional notebook viewers or overwrite figures. Use a working copy for optional reports.

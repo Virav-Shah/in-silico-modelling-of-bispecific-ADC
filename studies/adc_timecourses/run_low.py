@@ -1,11 +1,11 @@
 from pathlib import Path
 import sys,json
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'repo'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
 from mechanism_comparison import study as st
 from mechanism_comparison.model import BIOLOGY,replace
 from joblib import Parallel,delayed,parallel_config
-D=Path(__file__).resolve().parents[2]/'output/adc_timecourses'
+D=Path(__file__).resolve().parents[2]/'results/adc_timecourses'
 CASES={'reference_low':('Separate rates 0.08 / 0.10 / 0.03',replace(BIOLOGY,ki=(.08,.10,.03)))}
 def run(seed):
  st.OUT=D;st.CASES=CASES;st.BUDGET=512

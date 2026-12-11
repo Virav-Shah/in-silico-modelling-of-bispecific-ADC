@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from model import integrate,BIOLOGY,replace
-D=Path(__file__).resolve().parents[2]/'output/adc_timecourses'
+D=Path(__file__).resolve().parents[2]/'results/adc_timecourses'
 common=json.loads((D/'common_best.json').read_text())['theta']
 ref=json.loads((D.parent/'complex_internalisation/results.json').read_text())[1]['reoptimised']['theta']
 start=np.log10([4.6e5,3.4e-4,4.6e5,3.4e-4])

@@ -1,10 +1,10 @@
 from pathlib import Path
 import sys,json
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'repo'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
 from mechanism_comparison import study as st
 from mechanism_comparison.model import replace,BIOLOGY
 from joblib import Parallel,delayed,parallel_config
-OUT=Path(__file__).resolve().parents[2]/'output/complex_internalisation'
+OUT=Path(__file__).resolve().parents[2]/'results/complex_internalisation'
 CASES={'common':('Common rate: 2 / 2 / 2',replace(BIOLOGY,ki=(2.,2.,2.))), 'reference':('Reference: 0.2 / 4 / 2',BIOLOGY),'condition_a':('Condition A: 0.16 / 3.2 / 1.6',replace(BIOLOGY,ki=(.16,3.2,1.6))),'condition_b':('Condition B: 0.24 / 4.8 / 2.4',replace(BIOLOGY,ki=(.24,4.8,2.4)))}
 def run(case,seed,anchor):
  st.OUT=OUT;st.CASES=CASES;st.BUDGET=512
